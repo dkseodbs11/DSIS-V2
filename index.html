@@ -1,0 +1,3094 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        http-equiv="Cache-Control"
+        content="no-cache, no-store, must-revalidate"
+    >
+
+    <meta
+        http-equiv="Pragma"
+        content="no-cache"
+    >
+
+    <meta
+        http-equiv="Expires"
+        content="0"
+    >
+
+    <title>DSIS ORDER IN STORE</title>
+
+    <!-- 바코드 생성 -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+    <!-- Excel 읽기 및 생성 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f5f5;
+            color: #111;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #2b6cff;
+            outline-offset: 2px;
+        }
+
+
+        /* =====================================
+           HERO
+        ===================================== */
+
+        .hero {
+            min-height: 360px;
+            padding: 45px 4%;
+
+            display: flex;
+            align-items: flex-end;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #111 0%,
+                    #111 63%,
+                    #262626 63%,
+                    #262626 100%
+                );
+
+            color: #fff;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .hero-eyebrow {
+            margin-bottom: 14px;
+
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        .hero h1 {
+            margin: 0;
+
+            font-size: clamp(48px, 8vw, 100px);
+            font-weight: 900;
+
+            line-height: 0.88;
+            letter-spacing: -6px;
+        }
+
+        .hero-description {
+            max-width: 750px;
+            margin-top: 25px;
+
+            color: #d8d8d8;
+
+            font-size: 18px;
+            line-height: 1.55;
+        }
+
+        .hero-description strong {
+            color: #fff;
+        }
+
+
+        /* =====================================
+           SERVICE MESSAGE
+        ===================================== */
+
+        .service-message {
+            padding: 23px 4%;
+
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .service-inner {
+            max-width: 1500px;
+            margin: auto;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+
+            gap: 20px;
+        }
+
+        .service-inner strong {
+            display: block;
+            margin-bottom: 6px;
+
+            font-size: 18px;
+        }
+
+        .service-inner p {
+            margin: 0;
+
+            color: #707072;
+            font-size: 13px;
+        }
+
+        .service-badge {
+            flex-shrink: 0;
+
+            padding: 12px 18px;
+            border-radius: 999px;
+
+            background: #111;
+            color: #fff;
+
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+
+        /* =====================================
+           CATEGORY AND SEARCH
+        ===================================== */
+
+        .tools {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+
+            padding: 13px 3%;
+
+            background: rgba(255, 255, 255, 0.97);
+            border-bottom: 1px solid #ddd;
+
+            backdrop-filter: blur(10px);
+        }
+
+        .tools-inner {
+            max-width: 1500px;
+            margin: auto;
+
+            display: grid;
+            grid-template-columns: auto minmax(280px, 1fr);
+
+            gap: 12px;
+        }
+
+        .category-buttons {
+            display: flex;
+            gap: 7px;
+        }
+
+        .category-button {
+            min-height: 46px;
+            padding: 0 17px;
+
+            border: 1px solid #111;
+            border-radius: 999px;
+
+            background: #fff;
+            color: #111;
+
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .category-button:hover {
+            background: #111;
+            color: #fff;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 7px;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+
+            height: 46px;
+            padding: 0 20px;
+
+            border: 1px solid #bbb;
+            border-radius: 999px;
+
+            background: #f5f5f5;
+            outline: none;
+        }
+
+        .search-form input:focus {
+            border-color: #111;
+            background: #fff;
+        }
+
+        .search-button {
+            min-width: 85px;
+
+            border: 0;
+            border-radius: 999px;
+
+            background: #111;
+            color: #fff;
+
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+
+        /* =====================================
+           MAIN
+        ===================================== */
+
+        main {
+            width: 100%;
+            max-width: 1500px;
+
+            margin: auto;
+            padding: 38px 2%;
+        }
+
+        .loading {
+            padding: 50px 20px;
+
+            color: #707072;
+
+            text-align: center;
+        }
+
+        .remote-notice {
+            display: none;
+
+            margin-bottom: 25px;
+            padding: 14px 18px;
+
+            background: #fff4d8;
+            color: #69572b;
+
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .remote-notice.show {
+            display: block;
+        }
+
+        .search-status {
+            display: none;
+
+            margin-bottom: 34px;
+            padding: 16px 20px;
+
+            background: #111;
+            color: #fff;
+        }
+
+        .search-status.show {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .search-status strong {
+            font-size: 13px;
+        }
+
+        .reset-search {
+            padding: 8px 14px;
+
+            border: 1px solid #fff;
+            border-radius: 999px;
+
+            background: transparent;
+            color: #fff;
+
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .category {
+            scroll-margin-top: 115px;
+            margin-bottom: 60px;
+        }
+
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+
+            margin-bottom: 16px;
+        }
+
+        .category-label {
+            margin-bottom: 5px;
+
+            color: #707072;
+
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .category-header h2 {
+            margin: 0;
+
+            font-size: 29px;
+            font-weight: 900;
+            letter-spacing: -1.5px;
+        }
+
+        .category-count {
+            color: #707072;
+            font-size: 11px;
+        }
+
+
+        /* =====================================
+           PRODUCT GRID
+        ===================================== */
+
+        .products {
+            display: grid;
+
+            grid-template-columns:
+                repeat(5, minmax(0, 1fr));
+
+            gap: 9px;
+        }
+
+        .card {
+            position: relative;
+
+            min-width: 0;
+            overflow: hidden;
+
+            background: #fff;
+
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+
+            box-shadow:
+                0 12px 24px
+                rgba(0, 0, 0, 0.08);
+        }
+
+        .rank {
+            position: absolute;
+
+            top: 10px;
+            left: 10px;
+            z-index: 3;
+
+            width: 30px;
+            height: 30px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 50%;
+
+            background: #111;
+            color: #fff;
+
+            font-size: 8px;
+            font-weight: 900;
+        }
+
+        .available {
+            position: absolute;
+
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+
+            padding: 7px 9px;
+            border-radius: 999px;
+
+            background: #fff;
+            color: #111;
+
+            box-shadow:
+                0 2px 8px
+                rgba(0, 0, 0, 0.08);
+
+            font-size: 7px;
+            font-weight: 900;
+        }
+
+
+        /* =====================================
+           PRODUCT IMAGE
+        ===================================== */
+
+        .image-area {
+            height: 190px;
+            overflow: hidden;
+
+            background: #f1f1f1;
+        }
+
+        .image-link {
+            width: 100%;
+            height: 100%;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-image {
+            width: 98%;
+            height: 98%;
+
+            object-fit: contain;
+
+            transition: transform 0.2s ease;
+        }
+
+        .image-link:hover .product-image {
+            transform: scale(1.04);
+        }
+
+
+        /* =====================================
+           PRODUCT INFO
+        ===================================== */
+
+        .info {
+            padding: 12px;
+        }
+
+        .product-name {
+            min-height: 34px;
+            margin-bottom: 6px;
+
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.25;
+        }
+
+        .style-code {
+            margin-bottom: 8px;
+
+            color: #707072;
+
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+
+        /* =====================================
+           MORE COLORS
+        ===================================== */
+
+        .more-colors,
+        .more-colors-empty {
+            min-height: 25px;
+            margin-bottom: 7px;
+        }
+
+        .more-colors-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            color: #111;
+
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            text-decoration: none;
+        }
+
+        .more-colors-link::before {
+            content: "";
+
+            width: 9px;
+            height: 9px;
+
+            border: 1px solid #aaa;
+            border-radius: 50%;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #fff 0 25%,
+                    #111 25% 50%,
+                    #9f7650 50% 75%,
+                    #849184 75% 100%
+                );
+        }
+
+        .more-colors-link:hover {
+            text-decoration: underline;
+        }
+
+
+        /* =====================================
+           PRICE
+        ===================================== */
+
+        .price-area {
+            min-height: 38px;
+            margin-bottom: 11px;
+
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+
+            gap: 8px;
+        }
+
+        /* 할인 없는 정상가 */
+
+        .normal-price {
+            color: #111;
+
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        /* 할인 전 정상가 */
+
+        .original-price {
+            order: 1;
+
+            color: #8d8d8d;
+
+            font-size: 12px;
+            font-weight: 400;
+
+            text-decoration-line: line-through;
+            text-decoration-color: #8d8d8d;
+            text-decoration-thickness: 1px;
+        }
+
+        /* 현재 할인가 */
+
+        .sale-price {
+            order: 2;
+
+            color: #111;
+
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        /* 할인율 */
+
+        .discount-rate {
+            order: 3;
+
+            color: #008f3d;
+
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+
+        /* =====================================
+           ORDER BUTTON
+        ===================================== */
+
+        .order-button {
+            width: 100%;
+            min-height: 39px;
+
+            border: 0;
+            border-radius: 999px;
+
+            background: #111;
+            color: #fff;
+
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .order-button:hover {
+            background: #444;
+        }
+
+
+        /* =====================================
+           BARCODE MODAL
+        ===================================== */
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+
+            display: none;
+            align-items: center;
+            justify-content: center;
+
+            padding: 18px;
+
+            background: rgba(0, 0, 0, 0.76);
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            position: relative;
+
+            width: min(620px, 100%);
+            max-height: calc(100vh - 36px);
+
+            overflow-y: auto;
+
+            padding: 30px;
+
+            background: #fff;
+        }
+
+        .modal-close {
+            position: absolute;
+
+            top: 15px;
+            right: 15px;
+
+            width: 40px;
+            height: 40px;
+
+            border: 0;
+            border-radius: 50%;
+
+            background: #eee;
+
+            font-size: 20px;
+        }
+
+        .modal-label {
+            margin-bottom: 8px;
+
+            color: #707072;
+
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .modal h2 {
+            margin: 0 50px 7px 0;
+
+            font-size: 30px;
+        }
+
+        .modal-style {
+            color: #707072;
+            font-size: 14px;
+        }
+
+        .modal-price-area {
+            margin-top: 10px;
+
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+
+            gap: 8px;
+        }
+
+        .barcode-panel {
+            margin-top: 22px;
+            padding: 22px;
+
+            border: 2px solid #111;
+
+            text-align: center;
+        }
+
+        .barcode-title {
+            margin-bottom: 12px;
+
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        #modalBarcode {
+            width: 100%;
+        }
+
+        .barcode-empty {
+            padding: 30px 10px;
+
+            color: #c72323;
+
+            font-size: 15px;
+            font-weight: 900;
+        }
+
+        .modal-link {
+            min-height: 48px;
+            margin-top: 16px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 999px;
+
+            background: #111;
+            color: #fff;
+
+            text-decoration: none;
+
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+
+        /* =====================================
+           HOW TO ORDER
+        ===================================== */
+
+        .how-to {
+            padding: 60px 4%;
+
+            background: #111;
+            color: #fff;
+        }
+
+        .how-inner {
+            max-width: 1500px;
+            margin: auto;
+        }
+
+        .how-label {
+            color: #aaa;
+
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        .how-to h2 {
+            margin: 10px 0 30px;
+
+            font-size: 50px;
+            line-height: 0.95;
+        }
+
+        .steps {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 12px;
+        }
+
+        .step {
+            padding: 24px;
+
+            background: #202020;
+        }
+
+        .step span {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .step h3 {
+            margin: 30px 0 8px;
+
+            font-size: 20px;
+        }
+
+        .step p {
+            margin: 0;
+
+            color: #ccc;
+
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+
+        /* =====================================
+           BOTTOM ADMIN
+        ===================================== */
+
+        .bottom-admin {
+            padding: 8px 4%;
+
+            background: #0b0b0b;
+            border-top: 1px solid #171717;
+        }
+
+        .bottom-admin-inner {
+            max-width: 1500px;
+            margin: auto;
+
+            text-align: right;
+        }
+
+        .bottom-admin-toggle {
+            padding: 5px 8px;
+
+            border: 0;
+
+            background: transparent;
+            color: #444;
+
+            font-size: 8px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+        }
+
+        .bottom-admin-toggle:hover,
+        .bottom-admin-toggle:focus-visible {
+            color: #aaa;
+        }
+
+        .admin-panel {
+            display: none;
+
+            margin-top: 10px;
+            padding: 20px;
+
+            border-radius: 8px;
+
+            background: #fff4d8;
+
+            text-align: left;
+        }
+
+        .admin-panel.open {
+            display: block;
+        }
+
+        .admin-title {
+            margin-bottom: 15px;
+        }
+
+        .admin-title strong {
+            display: block;
+            margin-bottom: 5px;
+
+            font-size: 17px;
+        }
+
+        .admin-title span {
+            color: #69572b;
+
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .admin-actions {
+            display: flex;
+            flex-wrap: wrap;
+
+            gap: 8px;
+        }
+
+        .admin-action {
+            min-height: 40px;
+            padding: 0 15px;
+
+            border: 1px solid #111;
+            border-radius: 999px;
+
+            background: #fff;
+            color: #111;
+
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .admin-action.primary {
+            background: #111;
+            color: #fff;
+        }
+
+        .admin-action.danger {
+            border-color: #c72323;
+            color: #c72323;
+        }
+
+        #excelFile {
+            display: none;
+        }
+
+        .upload-status {
+            min-height: 20px;
+            margin-top: 12px;
+
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .upload-status.success {
+            color: #067a3f;
+        }
+
+        .upload-status.error {
+            color: #c72323;
+        }
+
+
+        /* =====================================
+           FOOTER
+        ===================================== */
+
+        footer {
+            padding: 16px 4% 25px;
+
+            background: #0b0b0b;
+            color: #666;
+
+            font-size: 9px;
+            letter-spacing: 2px;
+        }
+
+
+        /* =====================================
+           GALAXY TAB
+        ===================================== */
+
+        @media (max-width: 1100px) {
+
+            .tools-inner {
+                grid-template-columns: 1fr;
+            }
+
+            .category-buttons {
+                display: grid;
+
+                grid-template-columns:
+                    repeat(3, 1fr);
+            }
+
+            main {
+                padding: 28px 8px;
+            }
+
+            .products {
+                grid-template-columns:
+                    repeat(5, minmax(0, 1fr));
+
+                gap: 6px;
+            }
+
+            .image-area {
+                height: 150px;
+            }
+
+            .info {
+                padding: 8px;
+            }
+
+            .product-name {
+                min-height: 30px;
+
+                font-size: 10px;
+            }
+
+            .style-code,
+            .more-colors-link {
+                font-size: 8px;
+            }
+
+            .normal-price,
+            .sale-price {
+                font-size: 11px;
+            }
+
+            .original-price,
+            .discount-rate {
+                font-size: 8px;
+            }
+
+            .order-button {
+                min-height: 34px;
+
+                font-size: 8px;
+            }
+
+            .available {
+                display: none;
+            }
+        }
+
+
+        /* =====================================
+           MOBILE
+        ===================================== */
+
+        @media (max-width: 650px) {
+
+            .hero h1 {
+                font-size: 50px;
+                letter-spacing: -4px;
+            }
+
+            .service-inner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-form {
+                display: grid;
+
+                grid-template-columns: 1fr;
+            }
+
+            .search-button {
+                min-height: 46px;
+            }
+
+            .products {
+                grid-template-columns:
+                    repeat(2, minmax(0, 1fr));
+            }
+
+            .image-area {
+                height: 180px;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+    <!-- HERO -->
+
+    <header class="hero">
+
+        <div class="wrap">
+
+            <div class="hero-eyebrow">
+                SONGDO · ORDER IN STORE
+            </div>
+
+            <h1>
+                없는 제품도<br>
+                주문할 수 있어요.
+            </h1>
+
+            <div class="hero-description">
+                제품명 또는 품번을 검색해 보세요.
+                TOP5에 없는 상품은
+                <strong>Nike.com에서 자동으로 찾아드립니다.</strong>
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- SERVICE -->
+
+    <section class="service-message">
+
+        <div class="service-inner">
+
+            <div>
+
+                <strong>
+                    매장에 없는 제품도 확인하고 주문할 수 있습니다.
+                </strong>
+
+                <p>
+                    MORE COLORS를 선택하면 Nike.com에서 현재 컬러를 확인할 수 있습니다.
+                </p>
+
+            </div>
+
+            <div class="service-badge">
+                ORDER AVAILABLE
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- CATEGORY AND SEARCH -->
+
+    <nav class="tools">
+
+        <div class="tools-inner">
+
+            <div class="category-buttons">
+
+                <button
+                    type="button"
+                    class="category-button"
+                    data-target="footwear"
+                >
+                    FOOTWEAR
+                </button>
+
+                <button
+                    type="button"
+                    class="category-button"
+                    data-target="apparel"
+                >
+                    APPAREL
+                </button>
+
+                <button
+                    type="button"
+                    class="category-button"
+                    data-target="equipment"
+                >
+                    EQUIPMENT
+                </button>
+
+            </div>
+
+
+            <form
+                id="searchForm"
+                class="search-form"
+            >
+
+                <input
+                    id="productSearch"
+                    type="search"
+                    placeholder="제품명 또는 품번 검색"
+                    autocomplete="off"
+                >
+
+                <button
+                    type="submit"
+                    class="search-button"
+                >
+                    검색
+                </button>
+
+            </form>
+
+        </div>
+
+    </nav>
+
+
+    <!-- PRODUCTS -->
+
+    <main>
+
+        <div
+            id="remoteNotice"
+            class="remote-notice"
+        ></div>
+
+        <div
+            id="loading"
+            class="loading"
+        >
+            최신 제품 정보를 불러오는 중입니다...
+        </div>
+
+
+        <div
+            id="searchStatus"
+            class="search-status"
+        >
+
+            <strong id="searchStatusText"></strong>
+
+            <button
+                type="button"
+                id="resetSearch"
+                class="reset-search"
+            >
+                전체보기
+            </button>
+
+        </div>
+
+
+        <!-- FOOTWEAR -->
+
+        <section
+            id="footwear"
+            class="category"
+        >
+
+            <div class="category-header">
+
+                <div>
+
+                    <div class="category-label">
+                        THIS WEEK
+                    </div>
+
+                    <h2>
+                        FOOTWEAR TOP 5
+                    </h2>
+
+                </div>
+
+                <div
+                    id="footwearCount"
+                    class="category-count"
+                ></div>
+
+            </div>
+
+            <div
+                id="footwearProducts"
+                class="products"
+            ></div>
+
+        </section>
+
+
+        <!-- APPAREL -->
+
+        <section
+            id="apparel"
+            class="category"
+        >
+
+            <div class="category-header">
+
+                <div>
+
+                    <div class="category-label">
+                        THIS WEEK
+                    </div>
+
+                    <h2>
+                        APPAREL TOP 5
+                    </h2>
+
+                </div>
+
+                <div
+                    id="apparelCount"
+                    class="category-count"
+                ></div>
+
+            </div>
+
+            <div
+                id="apparelProducts"
+                class="products"
+            ></div>
+
+        </section>
+
+
+        <!-- EQUIPMENT -->
+
+        <section
+            id="equipment"
+            class="category"
+        >
+
+            <div class="category-header">
+
+                <div>
+
+                    <div class="category-label">
+                        THIS WEEK
+                    </div>
+
+                    <h2>
+                        EQUIPMENT TOP 5
+                    </h2>
+
+                </div>
+
+                <div
+                    id="equipmentCount"
+                    class="category-count"
+                ></div>
+
+            </div>
+
+            <div
+                id="equipmentProducts"
+                class="products"
+            ></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- HOW TO ORDER -->
+
+    <section class="how-to">
+
+        <div class="how-inner">
+
+            <div class="how-label">
+                HOW TO ORDER
+            </div>
+
+            <h2>
+                쉽고 빠르게<br>
+                주문하세요.
+            </h2>
+
+            <div class="steps">
+
+                <article class="step">
+
+                    <span>01</span>
+
+                    <h3>
+                        제품 검색
+                    </h3>
+
+                    <p>
+                        원하는 제품명 또는 품번을 검색합니다.
+                    </p>
+
+                </article>
+
+                <article class="step">
+
+                    <span>02</span>
+
+                    <h3>
+                        직원 문의
+                    </h3>
+
+                    <p>
+                        사이즈와 주문 가능 여부를 확인합니다.
+                    </p>
+
+                </article>
+
+                <article class="step">
+
+                    <span>03</span>
+
+                    <h3>
+                        주문 진행
+                    </h3>
+
+                    <p>
+                        직원이 주문 바코드를 스캔해 주문을 도와드립니다.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- BOTTOM ADMIN -->
+
+    <section class="bottom-admin">
+
+        <div class="bottom-admin-inner">
+
+            <button
+                type="button"
+                id="adminToggle"
+                class="bottom-admin-toggle"
+            >
+                ADMIN · Excel
+            </button>
+
+
+            <div
+                id="adminPanel"
+                class="admin-panel"
+            >
+
+                <div class="admin-title">
+
+                    <strong>
+                        DSIS TOP5 관리
+                    </strong>
+
+                    <span>
+                        Excel을 업로드해 화면을 확인한 뒤
+                        products.json을 다운로드하여 GitHub의
+                        기존 products.json을 교체해 주세요.
+                        모든 기기는 접속할 때 최신 JSON을 다시 불러옵니다.
+                    </span>
+
+                </div>
+
+
+                <div class="admin-actions">
+
+                    <label
+                        for="excelFile"
+                        class="admin-action primary"
+                    >
+                        Excel 업로드
+                    </label>
+
+                    <input
+                        id="excelFile"
+                        type="file"
+                        accept=".xlsx,.xls,.csv"
+                    >
+
+
+                    <button
+                        type="button"
+                        id="downloadTemplate"
+                        class="admin-action"
+                    >
+                        Excel 템플릿
+                    </button>
+
+
+                    <button
+                        type="button"
+                        id="downloadJson"
+                        class="admin-action"
+                    >
+                        products.json
+                    </button>
+
+
+                    <button
+                        type="button"
+                        id="reloadRemote"
+                        class="admin-action"
+                    >
+                        최신 JSON 다시 불러오기
+                    </button>
+
+
+                    <button
+                        type="button"
+                        id="resetPreview"
+                        class="admin-action danger"
+                    >
+                        미리보기 취소
+                    </button>
+
+                </div>
+
+
+                <div
+                    id="uploadStatus"
+                    class="upload-status"
+                    aria-live="polite"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <footer>
+        SONGDO · ORDER IN STORE
+    </footer>
+
+
+    <!-- BARCODE MODAL -->
+
+    <div
+        id="barcodeModal"
+        class="modal-overlay"
+        role="dialog"
+        aria-modal="true"
+    >
+
+        <div class="modal">
+
+            <button
+                type="button"
+                id="modalClose"
+                class="modal-close"
+                aria-label="닫기"
+            >
+                ×
+            </button>
+
+            <div class="modal-label">
+                STAFF ORDER SCREEN
+            </div>
+
+            <h2 id="modalName"></h2>
+
+            <div
+                id="modalStyle"
+                class="modal-style"
+            ></div>
+
+            <div
+                id="modalPriceArea"
+                class="modal-price-area"
+            ></div>
+
+
+            <div class="barcode-panel">
+
+                <div class="barcode-title">
+                    SCAN TO ORDER
+                </div>
+
+                <div id="barcodeContent">
+
+                    <svg id="modalBarcode"></svg>
+
+                </div>
+
+            </div>
+
+
+            <a
+                id="modalLink"
+                class="modal-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                NIKE 제품 정보 보기
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        /* =====================================
+           전역 데이터
+
+           localStorage는 사용하지 않음
+           GitHub products.json만 사용
+        ===================================== */
+
+        let products = [];
+
+        let remoteProducts = [];
+
+
+        const getElement =
+            id =>
+                document.getElementById(id);
+
+
+        function cloneData(value) {
+
+            return JSON.parse(
+                JSON.stringify(value)
+            );
+
+        }
+
+
+        /* =====================================
+           데이터 변환
+        ===================================== */
+
+        function parseNumber(value) {
+
+            if (
+                value === null ||
+                value === undefined ||
+                value === ""
+            ) {
+                return null;
+            }
+
+            const cleaned =
+                String(value)
+                .replace(
+                    /[₩원,\s]/g,
+                    ""
+                );
+
+            const parsed =
+                Number(cleaned);
+
+            return Number.isFinite(parsed)
+                ? parsed
+                : null;
+
+        }
+
+
+        function parseBoolean(value) {
+
+            if (
+                typeof value === "boolean"
+            ) {
+                return value;
+            }
+
+            const normalized =
+                String(value ?? "")
+                .trim()
+                .toLowerCase();
+
+            return [
+                "true",
+                "1",
+                "yes",
+                "y",
+                "o",
+                "있음"
+            ].includes(normalized);
+
+        }
+
+
+        function normalizeCategory(value) {
+
+            const normalized =
+                String(value ?? "")
+                .trim()
+                .toLowerCase();
+
+            const categoryMap = {
+
+                footwear: "footwear",
+                shoes: "footwear",
+                fw: "footwear",
+                신발: "footwear",
+
+                apparel: "apparel",
+                clothing: "apparel",
+                ap: "apparel",
+                의류: "apparel",
+
+                equipment: "equipment",
+                accessories: "equipment",
+                eq: "equipment",
+                용품: "equipment"
+
+            };
+
+            return categoryMap[normalized] || "";
+
+        }
+
+
+        /* =====================================
+           JSON 데이터 검증
+        ===================================== */
+
+        function validateProducts(data) {
+
+            if (
+                !Array.isArray(data) ||
+                data.length === 0
+            ) {
+
+                throw new Error(
+                    "products.json에 제품 데이터가 없습니다."
+                );
+
+            }
+
+            return data.map(
+                (product, index) => {
+
+                    const category =
+                        normalizeCategory(
+                            product.category
+                        );
+
+                    const name =
+                        String(
+                            product.name || ""
+                        ).trim();
+
+                    const styleCode =
+                        String(
+                            product.styleCode || ""
+                        ).trim();
+
+                    const price =
+                        parseNumber(
+                            product.price
+                        );
+
+                    if (!category) {
+
+                        throw new Error(
+                            `${index + 1}번째 제품의 category를 확인해 주세요.`
+                        );
+
+                    }
+
+                    if (!name) {
+
+                        throw new Error(
+                            `${index + 1}번째 제품의 name이 없습니다.`
+                        );
+
+                    }
+
+                    if (!styleCode) {
+
+                        throw new Error(
+                            `${index + 1}번째 제품의 styleCode가 없습니다.`
+                        );
+
+                    }
+
+                    if (
+                        price === null ||
+                        price < 0
+                    ) {
+
+                        throw new Error(
+                            `${index + 1}번째 제품의 price를 확인해 주세요.`
+                        );
+
+                    }
+
+                    return {
+
+                        category,
+
+                        rank:
+                            parseNumber(
+                                product.rank
+                            ) ||
+                            index + 1,
+
+                        name,
+
+                        styleCode,
+
+                        price,
+
+                        originalPrice:
+                            parseNumber(
+                                product.originalPrice
+                            ),
+
+                        barcode:
+                            String(
+                                product.barcode || ""
+                            )
+                            .replace(
+                                /\D/g,
+                                ""
+                            ),
+
+                        link:
+                            String(
+                                product.link || ""
+                            ).trim(),
+
+                        image:
+                            String(
+                                product.image ||
+                                `${styleCode}.png`
+                            ).trim(),
+
+                        moreColors:
+                            parseBoolean(
+                                product.moreColors
+                            )
+
+                    };
+
+                }
+            );
+
+        }
+
+
+        /* =====================================
+           최신 JSON 로드
+
+           products.json?_=현재시간
+           cache: no-store
+        ===================================== */
+
+        async function loadRemoteProducts() {
+
+            const loading =
+                getElement("loading");
+
+            const notice =
+                getElement("remoteNotice");
+
+            try {
+
+                loading.style.display =
+                    "block";
+
+                /*
+                현재 DSIS 페이지 기준으로
+                products.json 주소 생성
+                */
+
+                const jsonURL =
+                    new URL(
+                        "./products.json",
+                        window.location.href
+                    );
+
+                /*
+                매번 다른 URL이 되도록
+                현재 시간을 붙임
+                */
+
+                jsonURL.searchParams.set(
+                    "_",
+                    Date.now().toString()
+                );
+
+
+                const response =
+                    await fetch(
+                        jsonURL.toString(),
+                        {
+                            method: "GET",
+
+                            cache: "no-store",
+
+                            headers: {
+                                Accept:
+                                    "application/json"
+                            }
+                        }
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        `products.json HTTP ${response.status}`
+                    );
+
+                }
+
+
+                const json =
+                    await response.json();
+
+
+                const validatedProducts =
+                    validateProducts(json);
+
+
+                products =
+                    cloneData(
+                        validatedProducts
+                    );
+
+
+                remoteProducts =
+                    cloneData(
+                        validatedProducts
+                    );
+
+
+                renderAll();
+
+                showAllCards();
+
+
+                notice.classList.remove(
+                    "show"
+                );
+
+
+                console.log(
+                    "최신 products.json 로드 완료",
+                    products
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "products.json load error:",
+                    error
+                );
+
+
+                loading.style.display =
+                    "none";
+
+
+                notice.textContent =
+                    `최신 products.json을 읽지 못했습니다: ${error.message}`;
+
+
+                notice.classList.add(
+                    "show"
+                );
+
+            }
+
+        }
+
+
+        /* =====================================
+           가격 표시
+        ===================================== */
+
+        function formatPrice(value) {
+
+            return (
+                "₩" +
+                Number(value)
+                .toLocaleString("ko-KR")
+            );
+
+        }
+
+
+        function getDiscountRate(
+            price,
+            originalPrice
+        ) {
+
+            if (
+                !originalPrice ||
+                originalPrice <= price
+            ) {
+                return null;
+            }
+
+            return Math.round(
+                (
+                    1 -
+                    price /
+                    originalPrice
+                ) *
+                100
+            );
+
+        }
+
+
+        function createPriceHTML(product) {
+
+            const discounted =
+                product.originalPrice &&
+                product.originalPrice >
+                product.price;
+
+
+            /* 할인 없는 제품 */
+
+            if (!discounted) {
+
+                return `
+
+                    <div class="price-area">
+
+                        <span class="normal-price">
+                            ${formatPrice(product.price)}
+                        </span>
+
+                    </div>
+
+                `;
+
+            }
+
+
+            /* 할인 제품 */
+
+            return `
+
+                <div class="price-area">
+
+                    <span class="original-price">
+                        ${formatPrice(
+                            product.originalPrice
+                        )}
+                    </span>
+
+                    <span class="sale-price">
+                        ${formatPrice(
+                            product.price
+                        )}
+                    </span>
+
+                    <span class="discount-rate">
+                        ${getDiscountRate(
+                            product.price,
+                            product.originalPrice
+                        )}% 할인
+                    </span>
+
+                </div>
+
+            `;
+
+        }
+
+
+        function imagePath(product) {
+
+            const filename =
+                String(
+                    product.image ||
+                    `${product.styleCode}.png`
+                ).trim();
+
+            if (
+                filename.startsWith(
+                    "http://"
+                ) ||
+                filename.startsWith(
+                    "https://"
+                ) ||
+                filename.startsWith(
+                    "./"
+                ) ||
+                filename.startsWith(
+                    "/"
+                )
+            ) {
+                return filename;
+            }
+
+            return `./images/${filename}`;
+
+        }
+
+
+        /* =====================================
+           카드 렌더링
+        ===================================== */
+
+        function productsByCategory(
+            category
+        ) {
+
+            return products
+                .filter(
+                    product =>
+                        product.category ===
+                        category
+                )
+                .sort(
+                    (a, b) =>
+                        Number(a.rank) -
+                        Number(b.rank)
+                )
+                .slice(0, 5);
+
+        }
+
+
+        function renderCategory(
+            category,
+            containerId,
+            countId
+        ) {
+
+            const categoryProducts =
+                productsByCategory(
+                    category
+                );
+
+            const container =
+                getElement(containerId);
+
+            container.innerHTML = "";
+
+
+            categoryProducts.forEach(
+                (product, index) => {
+
+                    const card =
+                        document.createElement(
+                            "article"
+                        );
+
+                    card.className =
+                        "card";
+
+                    card.dataset.search =
+                        `${product.name} ${product.styleCode}`
+                        .toLowerCase();
+
+
+                    const moreColorsHTML =
+                        product.moreColors
+                        ? `
+
+                            <div class="more-colors">
+
+                                <a
+                                    class="more-colors-link"
+                                    href="${product.link}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    MORE COLORS →
+                                </a>
+
+                            </div>
+
+                        `
+                        : `
+
+                            <div class="more-colors-empty"></div>
+
+                        `;
+
+
+                    card.innerHTML = `
+
+                        <div class="rank">
+
+                            ${String(
+                                product.rank ||
+                                index + 1
+                            ).padStart(
+                                2,
+                                "0"
+                            )}
+
+                        </div>
+
+
+                        <div class="available">
+                            ORDER AVAILABLE
+                        </div>
+
+
+                        <div class="image-area">
+
+                            <a
+                                class="image-link"
+                                href="${product.link}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+
+                                <img
+                                    class="product-image"
+                                    src="${imagePath(product)}"
+                                    alt="${product.name}"
+                                >
+
+                            </a>
+
+                        </div>
+
+
+                        <div class="info">
+
+                            <div class="product-name">
+                                ${product.name}
+                            </div>
+
+                            <div class="style-code">
+                                ${product.styleCode}
+                            </div>
+
+                            ${moreColorsHTML}
+
+                            ${createPriceHTML(product)}
+
+                            <button
+                                type="button"
+                                class="order-button"
+                                data-style-code="${product.styleCode}"
+                            >
+                                직원 주문 바코드
+                            </button>
+
+                        </div>
+
+                    `;
+
+
+                    container.appendChild(
+                        card
+                    );
+
+                }
+            );
+
+
+            getElement(countId)
+                .textContent =
+                `${categoryProducts.length} PRODUCTS`;
+
+        }
+
+
+        function renderAll() {
+
+            renderCategory(
+                "footwear",
+                "footwearProducts",
+                "footwearCount"
+            );
+
+            renderCategory(
+                "apparel",
+                "apparelProducts",
+                "apparelCount"
+            );
+
+            renderCategory(
+                "equipment",
+                "equipmentProducts",
+                "equipmentCount"
+            );
+
+
+            getElement("loading")
+                .style.display =
+                "none";
+
+        }
+
+
+        /* =====================================
+           CATEGORY BUTTONS
+        ===================================== */
+
+        document
+            .querySelectorAll(
+                ".category-button"
+            )
+            .forEach(
+                button => {
+
+                    button.addEventListener(
+                        "click",
+                        () => {
+
+                            getElement(
+                                button.dataset.target
+                            )
+                            .scrollIntoView({
+                                behavior:
+                                    "smooth",
+
+                                block:
+                                    "start"
+                            });
+
+                        }
+                    );
+
+                }
+            );
+
+
+        /* =====================================
+           SEARCH
+        ===================================== */
+
+        function showAllCards() {
+
+            document
+                .querySelectorAll(
+                    ".card"
+                )
+                .forEach(
+                    card => {
+
+                        card.style.display =
+                            "";
+
+                    }
+                );
+
+
+            document
+                .querySelectorAll(
+                    ".category"
+                )
+                .forEach(
+                    section => {
+
+                        section.style.display =
+                            "";
+
+                    }
+                );
+
+
+            getElement("searchStatus")
+                .classList
+                .remove("show");
+
+        }
+
+
+        function filterTop5(keyword) {
+
+            const target =
+                keyword
+                .trim()
+                .toLowerCase();
+
+            let resultCount = 0;
+
+
+            document
+                .querySelectorAll(
+                    ".card"
+                )
+                .forEach(
+                    card => {
+
+                        const matched =
+                            card.dataset.search
+                            .includes(target);
+
+                        card.style.display =
+                            matched
+                            ? ""
+                            : "none";
+
+                        if (matched) {
+                            resultCount++;
+                        }
+
+                    }
+                );
+
+
+            document
+                .querySelectorAll(
+                    ".category"
+                )
+                .forEach(
+                    section => {
+
+                        const hasVisibleCard =
+                            Array.from(
+                                section
+                                .querySelectorAll(
+                                    ".card"
+                                )
+                            )
+                            .some(
+                                card =>
+                                    card
+                                    .style
+                                    .display !==
+                                    "none"
+                            );
+
+                        section.style.display =
+                            hasVisibleCard
+                            ? ""
+                            : "none";
+
+                    }
+                );
+
+
+            return resultCount;
+
+        }
+
+
+        function buildNikeSearchURL(
+            keyword
+        ) {
+
+            const encoded =
+                encodeURIComponent(
+                    keyword.trim()
+                );
+
+            return (
+                "https://www.nike.com/kr/w" +
+                `?q=${encoded}` +
+                `&vst=${encoded}`
+            );
+
+        }
+
+
+        getElement("productSearch")
+            .addEventListener(
+                "input",
+                () => {
+
+                    const keyword =
+                        getElement(
+                            "productSearch"
+                        )
+                        .value
+                        .trim();
+
+                    if (!keyword) {
+
+                        showAllCards();
+
+                        return;
+
+                    }
+
+
+                    const count =
+                        filterTop5(
+                            keyword
+                        );
+
+
+                    if (count > 0) {
+
+                        getElement(
+                            "searchStatusText"
+                        )
+                        .textContent =
+                            `"${keyword}" TOP5 검색 결과`;
+
+
+                        getElement(
+                            "searchStatus"
+                        )
+                        .classList
+                        .add("show");
+
+                    } else {
+
+                        getElement(
+                            "searchStatus"
+                        )
+                        .classList
+                        .remove("show");
+
+                    }
+
+                }
+            );
+
+
+        getElement("searchForm")
+            .addEventListener(
+                "submit",
+                event => {
+
+                    event.preventDefault();
+
+                    const keyword =
+                        getElement(
+                            "productSearch"
+                        )
+                        .value
+                        .trim();
+
+                    if (!keyword) {
+                        return;
+                    }
+
+
+                    const count =
+                        filterTop5(
+                            keyword
+                        );
+
+
+                    if (count > 0) {
+
+                        getElement(
+                            "searchStatusText"
+                        )
+                        .textContent =
+                            `"${keyword}" TOP5 검색 결과`;
+
+
+                        getElement(
+                            "searchStatus"
+                        )
+                        .classList
+                        .add("show");
+
+                        return;
+
+                    }
+
+
+                    window.open(
+                        buildNikeSearchURL(
+                            keyword
+                        ),
+
+                        "_blank",
+
+                        "noopener,noreferrer"
+                    );
+
+                }
+            );
+
+
+        getElement("resetSearch")
+            .addEventListener(
+                "click",
+                () => {
+
+                    getElement(
+                        "productSearch"
+                    ).value = "";
+
+                    showAllCards();
+
+                    getElement(
+                        "productSearch"
+                    ).focus();
+
+                }
+            );
+
+
+        /* =====================================
+           BARCODE MODAL
+        ===================================== */
+
+        function openModal(product) {
+
+            getElement("modalName")
+                .textContent =
+                product.name;
+
+            getElement("modalStyle")
+                .textContent =
+                product.styleCode;
+
+            getElement("modalPriceArea")
+                .innerHTML =
+                createPriceHTML(product);
+
+            getElement("modalLink")
+                .href =
+                product.link;
+
+
+            const barcodeContent =
+                getElement(
+                    "barcodeContent"
+                );
+
+
+            if (!product.barcode) {
+
+                barcodeContent.innerHTML = `
+
+                    <div class="barcode-empty">
+                        바코드가 입력되지 않았습니다.
+                    </div>
+
+                `;
+
+            } else {
+
+                barcodeContent.innerHTML = `
+
+                    <svg id="modalBarcode"></svg>
+
+                `;
+
+
+                JsBarcode(
+                    "#modalBarcode",
+                    product.barcode,
+                    {
+                        format: "UPC",
+
+                        width: 4,
+
+                        height: 125,
+
+                        displayValue: true,
+
+                        fontSize: 22,
+
+                        textMargin: 10,
+
+                        margin: 12,
+
+                        background:
+                            "#ffffff",
+
+                        lineColor:
+                            "#000000"
+                    }
+                );
+
+            }
+
+
+            getElement(
+                "barcodeModal"
+            )
+            .classList
+            .add("open");
+
+
+            document.body.style.overflow =
+                "hidden";
+
+        }
+
+
+        function closeModal() {
+
+            getElement(
+                "barcodeModal"
+            )
+            .classList
+            .remove("open");
+
+
+            document.body.style.overflow =
+                "";
+
+        }
+
+
+        document.addEventListener(
+            "click",
+            event => {
+
+                const button =
+                    event.target.closest(
+                        ".order-button"
+                    );
+
+                if (!button) {
+                    return;
+                }
+
+
+                const product =
+                    products.find(
+                        item =>
+                            item.styleCode ===
+                            button.dataset.styleCode
+                    );
+
+
+                if (product) {
+                    openModal(product);
+                }
+
+            }
+        );
+
+
+        getElement("modalClose")
+            .addEventListener(
+                "click",
+                closeModal
+            );
+
+
+        getElement("barcodeModal")
+            .addEventListener(
+                "click",
+                event => {
+
+                    if (
+                        event.target ===
+                        getElement(
+                            "barcodeModal"
+                        )
+                    ) {
+                        closeModal();
+                    }
+
+                }
+            );
+
+
+        document.addEventListener(
+            "keydown",
+            event => {
+
+                if (
+                    event.key ===
+                    "Escape"
+                ) {
+                    closeModal();
+                }
+
+            }
+        );
+
+
+        /* =====================================
+           ADMIN PANEL
+        ===================================== */
+
+        getElement("adminToggle")
+            .addEventListener(
+                "click",
+                () => {
+
+                    getElement(
+                        "adminPanel"
+                    )
+                    .classList
+                    .toggle("open");
+
+                }
+            );
+
+
+        function setUploadMessage(
+            message,
+            type = ""
+        ) {
+
+            const status =
+                getElement(
+                    "uploadStatus"
+                );
+
+            status.className =
+                `upload-status ${type}`;
+
+            status.textContent =
+                message;
+
+        }
+
+
+        /* =====================================
+           EXCEL UPLOAD
+        ===================================== */
+
+        getElement("excelFile")
+            .addEventListener(
+                "change",
+                async event => {
+
+                    const file =
+                        event.target.files[0];
+
+                    if (!file) {
+                        return;
+                    }
+
+
+                    try {
+
+                        setUploadMessage(
+                            "Excel 파일을 읽고 있습니다."
+                        );
+
+
+                        const fileBuffer =
+                            await file
+                            .arrayBuffer();
+
+
+                        const workbook =
+                            XLSX.read(
+                                fileBuffer
+                            );
+
+
+                        const worksheet =
+                            workbook.Sheets[
+                                workbook.SheetNames[0]
+                            ];
+
+
+                        const rows =
+                            XLSX.utils
+                            .sheet_to_json(
+                                worksheet,
+                                {
+                                    defval: "",
+                                    raw: false
+                                }
+                            );
+
+
+                        products =
+                            validateProducts(
+                                rows
+                            );
+
+
+                        renderAll();
+
+                        showAllCards();
+
+
+                        setUploadMessage(
+                            `${products.length}개 제품을 미리보기 중입니다. 확인 후 products.json을 다운로드하세요.`,
+                            "success"
+                        );
+
+                    } catch (error) {
+
+                        console.error(error);
+
+
+                        setUploadMessage(
+                            error.message ||
+                            "Excel 업로드 중 오류가 발생했습니다.",
+                            "error"
+                        );
+
+                    } finally {
+
+                        event.target.value =
+                            "";
+
+                    }
+
+                }
+            );
+
+
+        /* =====================================
+           EXCEL TEMPLATE DOWNLOAD
+        ===================================== */
+
+        getElement("downloadTemplate")
+            .addEventListener(
+                "click",
+                () => {
+
+                    const rows =
+                        products.map(
+                            product => ({
+
+                                category:
+                                    product.category,
+
+                                rank:
+                                    product.rank,
+
+                                name:
+                                    product.name,
+
+                                styleCode:
+                                    product.styleCode,
+
+                                price:
+                                    product.price,
+
+                                originalPrice:
+                                    product.originalPrice ||
+                                    "",
+
+                                barcode:
+                                    product.barcode,
+
+                                link:
+                                    product.link,
+
+                                image:
+                                    product.image,
+
+                                moreColors:
+                                    product.moreColors
+                                    ? "TRUE"
+                                    : "FALSE"
+
+                            })
+                        );
+
+
+                    const worksheet =
+                        XLSX.utils
+                        .json_to_sheet(
+                            rows
+                        );
+
+
+                    const workbook =
+                        XLSX.utils
+                        .book_new();
+
+
+                    XLSX.utils
+                        .book_append_sheet(
+                            workbook,
+                            worksheet,
+                            "PRODUCTS"
+                        );
+
+
+                    XLSX.writeFile(
+                        workbook,
+                        "DSIS_TOP5_TEMPLATE.xlsx"
+                    );
+
+                }
+            );
+
+
+        /* =====================================
+           JSON DOWNLOAD
+        ===================================== */
+
+        getElement("downloadJson")
+            .addEventListener(
+                "click",
+                () => {
+
+                    const jsonText =
+                        JSON.stringify(
+                            products,
+                            null,
+                            2
+                        );
+
+
+                    const blob =
+                        new Blob(
+                            [jsonText],
+                            {
+                                type:
+                                    "application/json;charset=utf-8"
+                            }
+                        );
+
+
+                    const downloadURL =
+                        URL.createObjectURL(
+                            blob
+                        );
+
+
+                    const anchor =
+                        document.createElement(
+                            "a"
+                        );
+
+
+                    anchor.href =
+                        downloadURL;
+
+                    anchor.download =
+                        "products.json";
+
+
+                    anchor.click();
+
+
+                    URL.revokeObjectURL(
+                        downloadURL
+                    );
+
+                }
+            );
+
+
+        /* =====================================
+           RELOAD LATEST JSON
+        ===================================== */
+
+        getElement("reloadRemote")
+            .addEventListener(
+                "click",
+                async () => {
+
+                    await loadRemoteProducts();
+
+
+                    setUploadMessage(
+                        "최신 GitHub products.json을 다시 불러왔습니다.",
+                        "success"
+                    );
+
+                }
+            );
+
+
+        /* =====================================
+           CANCEL EXCEL PREVIEW
+        ===================================== */
+
+        getElement("resetPreview")
+            .addEventListener(
+                "click",
+                () => {
+
+                    products =
+                        cloneData(
+                            remoteProducts
+                        );
+
+
+                    renderAll();
+
+                    showAllCards();
+
+
+                    setUploadMessage(
+                        "Excel 미리보기를 취소했습니다.",
+                        "success"
+                    );
+
+                }
+            );
+
+
+        /* =====================================
+           PAGE START
+
+           항상 GitHub products.json부터 로드
+        ===================================== */
+
+        loadRemoteProducts();
+
+    </script>
+
+</body>
+
+</html>
